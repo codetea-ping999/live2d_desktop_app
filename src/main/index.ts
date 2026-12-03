@@ -18,6 +18,7 @@ import { pathToFileURL } from 'url'
 import { isAppUrl, isSafeExternalUrl, type AppOrigin } from './security'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import winTrayIcon from '../../build/icon.ico?asset'
 import { MIN_WINDOW_SIZE } from '../shared/settings'
 import { resolveWindowBounds } from '../shared/windowBounds'
 import { DesktopController } from './desktopController'
@@ -76,6 +77,8 @@ async function pickModelPath(): Promise<string | null> {
   const result = mainWindow
     ? await dialog.showOpenDialog(mainWindow, options)
     : await dialog.showOpenDialog(options)
+  // The pointer-leave event can be lost while the native dialog is open.
+  controller?.setPointerOverControls(false)
   return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
 }
 
@@ -105,7 +108,8 @@ function createWindow(settings: SettingsStore): BrowserWindow {
     frame: false,
     alwaysOnTop: settings.get().window.alwaysOnTop,
     hasShadow: false,
-    resizable: true,
+    // Fixed size: keeps the DPI-safe size in DesktopController authoritative.
+    resizable: false,
     skipTaskbar: true,
     backgroundColor: '#00000000',
     webPreferences: {
@@ -174,14 +178,37 @@ function rebuildTrayMenu(): void {
   )
 }
 
+function showAndFocusWindow(): void {
+  const win = mainWindow
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
 function createTray(): void {
-  const image = nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
+  const image =
+    process.platform === 'win32'
+      ? nativeImage.createFromPath(winTrayIcon)
+      : nativeImage.createFromPath(icon).resize({ width: 18, height: 18 })
   tray = new Tray(image)
   tray.setToolTip('Live2D Desktop')
+  // Windows: a left click brings the character back; the menu is on right click.
+  tray.on('click', showAndFocusWindow)
   rebuildTrayMenu()
 }
 
+// Only one instance may run: a second launch just brings the first one forward.
+const gotSingleInstanceLock = app.requestSingleInstanceLock()
+if (!gotSingleInstanceLock) {
+  app.quit()
+} else {
+  app.on('second-instance', showAndFocusWindow)
+}
+
 app.whenReady().then(() => {
+  if (!gotSingleInstanceLock) return
+
   electronApp.setAppUserModelId('com.live2d.desktop')
 
   // The app needs no camera, microphone, notifications, geolocation, …
@@ -210,6 +237,10 @@ app.whenReady().then(() => {
   })
   controller.applyInitialState()
   const ctl = controller
+
+  // A reload / navigation can lose the pointer-leave event and leave the
+  // window stuck as "over controls" (click-through never re-enabled).
+  win.webContents.on('did-start-loading', () => ctl.setPointerOverControls(false))
 
   win.on('move', () => ctl.saveBounds())
   win.on('resize', () => ctl.saveBounds())
