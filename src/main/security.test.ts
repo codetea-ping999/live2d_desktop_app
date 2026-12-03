@@ -32,6 +32,14 @@ describe('isAppUrl (#16)', () => {
     expect(isAppUrl(null, prod)).toBe(false)
   })
 
+  it('treats Windows drive-letter case as equal but still checks the host', () => {
+    const win = { rendererFileUrl: 'file:///f:/app/out/renderer/index.html' }
+    expect(isAppUrl('file:///F:/app/out/renderer/index.html', win)).toBe(true)
+    expect(isAppUrl('file:///f:/app/out/renderer/index.html', win)).toBe(true)
+    expect(isAppUrl('file:///G:/app/out/renderer/index.html', win)).toBe(false)
+    expect(isAppUrl('file://evil-host/F:/app/out/renderer/index.html', win)).toBe(false)
+  })
+
   it('also accepts the dev server origin in development', () => {
     expect(isAppUrl('http://localhost:5173/', dev)).toBe(true)
     expect(isAppUrl('http://localhost:5174/', dev)).toBe(false)

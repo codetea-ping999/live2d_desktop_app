@@ -15,6 +15,11 @@ export function isSafeExternalUrl(raw: string): boolean {
   return EXTERNAL_PROTOCOLS.has(url.protocol) && url.username === '' && url.password === ''
 }
 
+/** Windows file URLs may differ only in drive-letter case (file:///f:/ vs /F:/). */
+function normalizeFilePathname(pathname: string): string {
+  return pathname.replace(/^\/([a-z]):/, (_, drive: string) => `/${drive.toUpperCase()}:`)
+}
+
 export interface AppOrigin {
   /** Dev server URL (electron-vite), only set in development. */
   devServerUrl?: string | null
@@ -42,5 +47,9 @@ export function isAppUrl(raw: string | null | undefined, origin: AppOrigin): boo
     }
   }
   const app = new URL(origin.rendererFileUrl)
-  return url.protocol === 'file:' && url.pathname === app.pathname
+  return (
+    url.protocol === 'file:' &&
+    url.hostname === app.hostname &&
+    normalizeFilePathname(url.pathname) === normalizeFilePathname(app.pathname)
+  )
 }
