@@ -1,3 +1,5 @@
+import type { OutfitOption } from './outfits'
+
 /**
  * Library-agnostic contracts for the character runtime.
  *
@@ -21,6 +23,8 @@ export interface CharacterModel {
   focus(x: number, y: number): void
   playMotion(group: string): void
   playExpression(name?: string): void
+  getOutfits?(): readonly OutfitOption[]
+  selectOutfit?(id: string): boolean
   /** True when the point (CSS pixels, viewport coordinates) is on the character. */
   containsPoint(x: number, y: number): boolean
   /** Forward a click/tap so hit areas can trigger motions. */
@@ -50,6 +54,8 @@ export interface RuntimeStatus {
   pendingUrl: string | null
   /** Message of the last failed load while phase is 'error'. */
   error: string | null
+  outfits: readonly OutfitOption[]
+  outfitId: string | null
 }
 
 export type LoadResult =

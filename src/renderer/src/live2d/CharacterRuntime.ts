@@ -19,7 +19,9 @@ export const IDLE_STATUS: RuntimeStatus = {
   phase: 'idle',
   currentUrl: null,
   pendingUrl: null,
-  error: null
+  error: null,
+  outfits: [],
+  outfitId: null
 }
 
 /** Centre horizontally and stand the character on the bottom edge. */
@@ -51,6 +53,7 @@ export class CharacterRuntime<M extends CharacterModel = CharacterModel> {
   private scale: number
   private opacity: number
   private status: RuntimeStatus = IDLE_STATUS
+  private readonly outfitByUrl = new Map<string, string>()
   private readonly listeners = new Set<() => void>()
 
   constructor(options: CharacterRuntimeOptions<M>) {
@@ -125,7 +128,18 @@ export class CharacterRuntime<M extends CharacterModel = CharacterModel> {
     model.setOpacity(this.opacity)
     this.stage.add(model)
     this.layout()
-    this.setStatus({ phase: 'ready', currentUrl: url, pendingUrl: null, error: null })
+    const outfits = model.getOutfits?.() ?? []
+    const remembered = this.outfitByUrl.get(url)
+    const outfitId = remembered && model.selectOutfit?.(remembered) ? remembered : null
+    if (!outfitId) this.outfitByUrl.delete(url)
+    this.setStatus({
+      phase: 'ready',
+      currentUrl: url,
+      pendingUrl: null,
+      error: null,
+      outfits,
+      outfitId
+    })
     return { status: 'loaded', url }
   }
 
@@ -189,6 +203,15 @@ export class CharacterRuntime<M extends CharacterModel = CharacterModel> {
     if (!this.model) return
     const { x, y } = layoutPosition(this.model.getSize(), this.viewport())
     this.model.setPosition(x, y)
+  }
+
+  selectOutfit = (id: string): void => {
+    const { currentUrl, phase, outfits } = this.status
+    if (phase !== 'ready' || currentUrl === null || !outfits.some((outfit) => outfit.id === id))
+      return
+    if (!this.model?.selectOutfit?.(id)) return
+    this.outfitByUrl.set(currentUrl, id)
+    this.setStatus({ outfitId: id })
   }
 
   // --- interaction ------------------------------------------------------------
