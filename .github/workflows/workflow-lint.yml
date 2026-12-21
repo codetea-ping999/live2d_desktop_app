@@ -6,7 +6,7 @@ name: Workflow lint
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - ".github/**"
   pull_request:
@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   lint:
