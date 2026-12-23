@@ -41,7 +41,8 @@ npm run dev
 ```
 
 The first time, the library is empty: click **＋ Import model** and choose a
-model folder (or its `*.model3.json` / `model.json`).
+model folder. macOS also accepts the `*.model3.json` / `model.json` file itself;
+Windows and Linux pick the folder.
 
 ---
 
@@ -64,7 +65,8 @@ disconnected, the window moves back onto a visible screen.
 
 ### Where models live
 
-- **Imported models:** the app's data folder — `~/Library/Application Support/Live2D Desktop/models/` on macOS.
+- **Imported models:** the app's data folder — `~/Library/Application Support/Live2D Desktop/models/` on macOS,
+  `%APPDATA%\Live2D Desktop\models\` on Windows.
   Import copies only the files the model references and checks that nothing is missing.
 - **Bundled models (optional):** folders in [`src/renderer/models/`](src/renderer/models/README.md) are shipped inside the app.
 
@@ -82,6 +84,11 @@ right-click → Open the first time. Signing and notarization:
 [`docs/macos-release.md`](docs/macos-release.md).
 
 Other platforms: `npm run build:win`, `npm run build:linux`.
+
+On Windows, `npm run build:win` creates symlinks while unpacking its signing
+tools, which needs Developer Mode or an elevated shell. Without either, use
+`npm run build:unpack:win` (unsigned, unpacked app in `dist/win-unpacked/`).
+CI builds the unsigned installer on every push to master.
 
 ---
 

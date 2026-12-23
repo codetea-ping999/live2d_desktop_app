@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "A Live2D desktop mascot: a transparent, always-on-top character window",
   "main": "./out/main/index.js",
-  "author": "",
+  "author": "codetea-ping999",
   "homepage": "",
   "scripts": {
     "format": "prettier --write .",
@@ -18,6 +18,7 @@
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
+    "build:unpack:win": "npm run build && electron-builder --win --dir -c.win.signAndEditExecutable=false",
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux",
     "test": "vitest run",

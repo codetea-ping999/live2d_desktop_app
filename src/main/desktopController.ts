@@ -1,6 +1,6 @@
 import type { AppStateView, DragMessage } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
-import type { CharacterSettingsPatch, Settings } from '../shared/settings'
+import { DEFAULT_WINDOW_SIZE, type CharacterSettingsPatch, type Settings } from '../shared/settings'
 import {
   resolveWindowBounds,
   sameBounds,
@@ -38,7 +38,13 @@ export interface DesktopControllerOptions {
  */
 export class DesktopController {
   private pointerOverControls = false
-  private dragOrigin: { screenX: number; screenY: number; bounds: Rect } | null = null
+  private dragOrigin: { screenX: number; screenY: number; x: number; y: number } | null = null
+  /**
+   * Intended window size. On fractionally scaled Windows displays (e.g. 125%)
+   * getBounds() can come back a pixel or two larger than what was set, so
+   * feeding it back into setBounds makes the window grow on every drag.
+   */
+  private targetSize: { width: number; height: number } | null = null
   private readonly onStateChange: (view: AppStateView) => void
   private readonly shortcut: string | null
 
@@ -130,23 +136,17 @@ export class DesktopController {
     if (!this.alive()) return
     if (this.isIgnoringMouse()) return
     if (message.phase === 'start') {
-      this.dragOrigin = {
-        screenX: message.screenX,
-        screenY: message.screenY,
-        bounds: this.win.getBounds()
-      }
+      const { x, y } = this.win.getBounds()
+      this.dragOrigin = { screenX: message.screenX, screenY: message.screenY, x, y }
       return
     }
     const origin = this.dragOrigin
     if (!origin) return
-    const { bounds } = origin
-    // Keep width/height from drag start: setPosition alone can grow
-    // transparent windows on scaled Windows displays.
+    // Always set the intended size, never the measured one (see targetSize).
     this.win.setBounds({
-      x: Math.round(bounds.x + message.screenX - origin.screenX),
-      y: Math.round(bounds.y + message.screenY - origin.screenY),
-      width: bounds.width,
-      height: bounds.height
+      x: Math.round(origin.x + message.screenX - origin.screenX),
+      y: Math.round(origin.y + message.screenY - origin.screenY),
+      ...this.size()
     })
     if (message.phase === 'end') {
       this.dragOrigin = null
@@ -159,7 +159,8 @@ export class DesktopController {
   /** Call from the window's move / resize events. */
   saveBounds(): void {
     if (!this.alive() || this.win.isMinimized()) return
-    const bounds = this.win.getBounds()
+    const { x, y } = this.win.getBounds()
+    const bounds = { x, y, ...this.size() }
     this.store.update((s) => ({ ...s, window: { ...s.window, bounds } }))
   }
 
@@ -169,12 +170,23 @@ export class DesktopController {
     const current = this.win.getBounds()
     const next = resolveWindowBounds(current, displays, primary)
     if (!sameBounds(current, next)) {
+      this.targetSize = { width: next.width, height: next.height }
       this.win.setBounds(next)
       this.saveBounds()
     }
   }
 
   // ---------------------------------------------------------------------------------
+
+  private size(): { width: number; height: number } {
+    if (!this.targetSize) {
+      const saved = this.store.get().window.bounds
+      this.targetSize = saved
+        ? { width: saved.width, height: saved.height }
+        : { width: DEFAULT_WINDOW_SIZE.width, height: DEFAULT_WINDOW_SIZE.height }
+    }
+    return this.targetSize
+  }
 
   private alive(): boolean {
     return !this.win.isDestroyed()

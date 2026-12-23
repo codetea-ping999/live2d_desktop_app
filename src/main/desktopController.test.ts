@@ -92,6 +92,20 @@ describe('DesktopController', () => {
       expect(store.get().window.bounds).toEqual(win.bounds)
     })
 
+    it('does not grow the window when the OS reports inflated bounds (125% DPI)', () => {
+      const { win, store, controller } = setup()
+      win.setBounds = (b) => {
+        win.bounds = { ...b, width: b.width + 2, height: b.height + 1 }
+      }
+      for (let round = 0; round < 3; round++) {
+        controller.drag({ phase: 'start', screenX: 0, screenY: 0 })
+        controller.drag({ phase: 'move', screenX: 10, screenY: 0 })
+        controller.drag({ phase: 'end', screenX: 10, screenY: 0 })
+      }
+      expect(store.get().window.bounds).toEqual({ x: 130, y: 100, width: 400, height: 500 })
+      expect(win.bounds.width).toBe(402) // only the OS inflation, never accumulated
+    })
+
     it('ignores moves without a start and drags in click-through mode', () => {
       const { win, controller } = setup()
       controller.drag({ phase: 'move', screenX: 900, screenY: 900 })
@@ -108,11 +122,11 @@ describe('DesktopController', () => {
       const { win, store, controller } = setup()
       win.bounds = { x: 5, y: 6, width: 300, height: 400 }
       controller.saveBounds()
-      expect(store.get().window.bounds).toEqual(win.bounds)
+      expect(store.get().window.bounds).toEqual({ x: 5, y: 6, width: 400, height: 500 })
       win.minimized = true
       win.bounds = { x: -32000, y: -32000, width: 160, height: 160 }
       controller.saveBounds()
-      expect(store.get().window.bounds).toEqual({ x: 5, y: 6, width: 300, height: 400 })
+      expect(store.get().window.bounds).toEqual({ x: 5, y: 6, width: 400, height: 500 })
     })
 
     it('brings the window back when its display disappears', () => {
