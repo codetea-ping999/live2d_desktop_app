@@ -1,12 +1,18 @@
 import * as PIXI from 'pixi.js'
 // Precompiled shader sync functions, so production CSP needs no 'unsafe-eval' (#16).
 import '@pixi/unsafe-eval'
-import type { Live2DModel as Live2DModelType } from 'pixi-live2d-display'
+import type { Cubism4InternalModel, Live2DModel as Live2DModelType } from 'pixi-live2d-display'
+import { createOutfitControl, type OutfitControl, type OutfitOption } from './outfits'
 import { CharacterRuntime } from './CharacterRuntime'
 import type { CharacterModel, CharacterStage } from './types'
 
 type Live2DModelClass = typeof Live2DModelType
 type Live2DInstance = InstanceType<Live2DModelClass>
+// Declared in InternalModelEvents and emitted by the pinned implementation;
+// its generated declarations do not expose the inherited EventEmitter method.
+type CubismOutfitModel = Cubism4InternalModel & {
+  on(event: 'beforeModelUpdate', listener: () => void): void
+}
 
 declare global {
   interface Window {
@@ -72,7 +78,23 @@ function assertRuntimeFor(url: string): void {
 
 /** Adapter from pixi-live2d-display's Live2DModel to CharacterModel. */
 export class PixiCharacterModel implements CharacterModel {
-  constructor(readonly displayObject: Live2DInstance) {
+  private readonly outfit: OutfitControl | null
+
+  constructor(
+    readonly displayObject: Live2DInstance,
+    supportsCubism4 = false
+  ) {
+    // URL and runtime were checked before loading this model. Use the same
+    // internal Cubism model that continues to run its motions and gaze.
+    const internal = supportsCubism4 ? (displayObject.internalModel as CubismOutfitModel) : null
+    this.outfit = internal
+      ? createOutfitControl(
+          (internal.settings.json as unknown as Record<string, unknown>).Live2DDesktopOutfits,
+          internal.coreModel
+        )
+      : null
+    if (this.outfit) internal?.on('beforeModelUpdate', this.outfit.apply)
+
     displayObject.on('hit', (hitAreas: string[]) => {
       if (hitAreas.includes('Body') || hitAreas.includes('body')) {
         this.playMotion('TapBody')
@@ -109,6 +131,14 @@ export class PixiCharacterModel implements CharacterModel {
 
   playExpression(name?: string): void {
     void this.displayObject.expression(name).catch(() => undefined)
+  }
+
+  getOutfits(): readonly OutfitOption[] {
+    return this.outfit?.options ?? []
+  }
+
+  selectOutfit(id: string): boolean {
+    return this.outfit?.select(id) ?? false
   }
 
   containsPoint(x: number, y: number): boolean {
@@ -162,7 +192,7 @@ export function createPixiRuntime(
       assertRuntimeFor(url)
       const Live2DModel = await loadLive2DModule()
       const model = await Live2DModel.from(url, { autoInteract: false })
-      return new PixiCharacterModel(model)
+      return new PixiCharacterModel(model, isCubism4Entry(url))
     },
     initialScale: options.initialScale,
     initialOpacity: options.initialOpacity

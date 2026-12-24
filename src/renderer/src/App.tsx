@@ -66,6 +66,22 @@ function App(): React.JSX.Element | null {
           opacity={opacity}
           interactive={!appState.clickThrough}
           onLoadResult={onLoadResult}
+          renderControls={(outfit) => (
+            <ControlOverlay
+              state={appState}
+              scale={scale}
+              opacity={opacity}
+              onScaleChange={(value) => updateCharacter({ scale: value })}
+              onOpacityChange={(value) => updateCharacter({ opacity: value })}
+              models={library.models}
+              selectedModelId={selectedId}
+              onSelectModel={onSelect}
+              onImportModel={() => void onImport()}
+              importing={importing}
+              notice={notice}
+              outfit={outfit}
+            />
+          )}
         />
         {library.models.length === 0 && (
           <div className="empty-state">
@@ -76,19 +92,6 @@ function App(): React.JSX.Element | null {
             <p className="empty-hint">Choose a model folder (Cubism 4 or Cubism 2).</p>
           </div>
         )}
-        <ControlOverlay
-          state={appState}
-          scale={scale}
-          opacity={opacity}
-          onScaleChange={(value) => updateCharacter({ scale: value })}
-          onOpacityChange={(value) => updateCharacter({ opacity: value })}
-          models={library.models}
-          selectedModelId={selectedId}
-          onSelectModel={onSelect}
-          onImportModel={() => void onImport()}
-          importing={importing}
-          notice={notice}
-        />
       </div>
     </ErrorBoundary>
   )

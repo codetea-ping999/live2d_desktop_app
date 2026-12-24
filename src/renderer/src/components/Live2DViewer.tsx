@@ -4,6 +4,13 @@ import { createPixiRuntime } from '../live2d/pixiRuntime'
 import { PointerGesture, type PointerPoint } from '../live2d/pointerGesture'
 import type { LoadResult, RuntimeStatus } from '../live2d/types'
 
+export interface OutfitView {
+  ready: boolean
+  options: RuntimeStatus['outfits']
+  selectedId: string | null
+  onSelect: (id: string) => void
+}
+
 interface Live2DViewerProps {
   /** Model entry URL; null shows nothing (e.g. empty library). */
   modelUrl: string | null
@@ -13,6 +20,7 @@ interface Live2DViewerProps {
   interactive: boolean
   /** Called once per non-stale load, e.g. to roll back a failed selection. */
   onLoadResult?: (result: LoadResult) => void
+  renderControls: (outfit: OutfitView) => React.ReactNode
 }
 
 function screenOf(p: PointerPoint): { screenX: number; screenY: number } {
@@ -27,7 +35,8 @@ function Live2DViewer({
   scale,
   opacity,
   interactive,
-  onLoadResult
+  onLoadResult,
+  renderControls
 }: Live2DViewerProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
   const [runtime, setRuntime] = useState<CharacterRuntime | null>(null)
@@ -82,6 +91,7 @@ function Live2DViewer({
   )
 
   const hasModel = status.currentUrl !== null
+  const outfitReady = hasModel && status.currentUrl === modelUrl && status.phase === 'ready'
 
   // Drag on the character moves the window; a short click is a tap (#3).
   const point = (e: React.PointerEvent): PointerPoint => ({
@@ -132,36 +142,46 @@ function Live2DViewer({
   }
 
   return (
-    <div
-      className={`live2d-container ${dragging ? 'dragging' : ''}`}
-      ref={containerRef}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-    >
-      {status.phase === 'loading' && !hasModel && (
-        <div className="loading-overlay">
-          <div className="loading-spinner" />
-          <p>Loading model...</p>
-        </div>
-      )}
-      {status.phase === 'error' && !hasModel && (
-        <div className="error-overlay">
-          <p>⚠️ {status.error}</p>
-          <p className="error-hint">
-            Make sure the Cubism SDK core and model files are in place.
-            <br />
-            See README.md for setup instructions.
-          </p>
-        </div>
-      )}
-      {status.phase === 'error' && hasModel && (
-        <div className="error-toast" role="alert">
-          ⚠️ {status.error}
-        </div>
-      )}
-    </div>
+    <>
+      <div
+        className={`live2d-container ${dragging ? 'dragging' : ''}`}
+        ref={containerRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+      >
+        {status.phase === 'loading' && !hasModel && (
+          <div className="loading-overlay">
+            <div className="loading-spinner" />
+            <p>Loading model...</p>
+          </div>
+        )}
+        {status.phase === 'error' && !hasModel && (
+          <div className="error-overlay">
+            <p>⚠️ {status.error}</p>
+            <p className="error-hint">
+              Make sure the Cubism SDK core and model files are in place.
+              <br />
+              See README.md for setup instructions.
+            </p>
+          </div>
+        )}
+        {status.phase === 'error' && hasModel && (
+          <div className="error-toast" role="alert">
+            ⚠️ {status.error}
+          </div>
+        )}
+      </div>
+      {renderControls({
+        ready: outfitReady,
+        options: status.outfits,
+        selectedId: status.outfitId,
+        onSelect: (id) => {
+          if (outfitReady) runtime?.selectOutfit(id)
+        }
+      })}
+    </>
   )
 }
 

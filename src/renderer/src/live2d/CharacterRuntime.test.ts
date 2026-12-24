@@ -221,3 +221,53 @@ describe('bindWindowEvents', () => {
     expect(remove.mock.calls.map((c) => c[1])).toEqual(add.mock.calls.map((c) => c[1]))
   })
 })
+
+describe('CharacterRuntime outfits', () => {
+  it('keeps the live model, remembers outfits per character, and ignores stale selections', async () => {
+    const { stage, loads, runtime } = setup()
+    const options = [
+      { id: 'coat', label: 'Coat' },
+      { id: 'shirt', label: 'Shirt' }
+    ]
+    const outfitModel = (model: MockModel) =>
+      Object.assign(model, {
+        getOutfits: () => options,
+        selectOutfit: vi.fn(() => true)
+      })
+    const first = runtime.load('first')
+    const ma = outfitModel(loads.resolve('first'))
+    await first
+    expect(runtime.getStatus().outfitId).toBeNull()
+    runtime.selectOutfit('missing')
+    expect(ma.selectOutfit).not.toHaveBeenCalled()
+    runtime.selectOutfit('coat')
+    runtime.focus(12, 16)
+    expect(stage.children).toEqual([ma])
+    expect(ma.selectOutfit).toHaveBeenCalledWith('coat')
+    expect(ma.focus).toHaveBeenCalledWith(12, 16)
+    expect(runtime.getStatus().outfitId).toBe('coat')
+
+    const second = runtime.load('second')
+    runtime.selectOutfit('shirt')
+    expect(ma.selectOutfit).toHaveBeenCalledTimes(1)
+    const mb = outfitModel(loads.resolve('second'))
+    await second
+    expect(mb.selectOutfit).not.toHaveBeenCalled()
+    expect(runtime.getStatus().outfitId).toBeNull()
+    runtime.selectOutfit('shirt')
+    expect(mb.selectOutfit).toHaveBeenCalledWith('shirt')
+
+    const back = runtime.load('first')
+    const reloaded = outfitModel(loads.resolve('first'))
+    await back
+    expect(reloaded.selectOutfit).toHaveBeenCalledWith('coat')
+    expect(runtime.getStatus().outfitId).toBe('coat')
+
+    const unsupported = runtime.load('unsupported')
+    loads.resolve('unsupported')
+    await unsupported
+    expect(runtime.getStatus()).toMatchObject({ outfits: [], outfitId: null })
+    runtime.clear()
+    expect(runtime.getStatus()).toMatchObject({ outfits: [], outfitId: null })
+  })
+})

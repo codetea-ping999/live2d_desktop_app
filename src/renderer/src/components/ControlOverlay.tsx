@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { OutfitView } from './Live2DViewer'
 import type { AppStateView } from '../../../shared/ipc'
 import type { ModelSummary } from '../../../shared/models'
 import { OPACITY_RANGE, SCALE_RANGE } from '../../../shared/settings'
@@ -14,6 +15,7 @@ interface ControlOverlayProps {
   onSelectModel: (id: string) => void
   onImportModel: () => void
   importing: boolean
+  outfit: OutfitView
   /** Last import / load error to show the user. */
   notice: string | null
 }
@@ -39,6 +41,7 @@ function ControlOverlay({
   onSelectModel,
   onImportModel,
   importing,
+  outfit,
   notice
 }: ControlOverlayProps): React.JSX.Element {
   const [isExpanded, setIsExpanded] = useState(false)
@@ -94,6 +97,32 @@ function ControlOverlay({
               {importing ? 'Importing…' : '＋ Import'}
             </button>
           </div>
+
+          {outfit.ready && (
+            <div className="control-group">
+              {outfit.options.length > 0 ? (
+                <label>
+                  <span className="control-label">Outfit</span>
+                  <select
+                    className="control-select"
+                    value={outfit.selectedId ?? ''}
+                    onChange={(event) => outfit.onSelect(event.target.value)}
+                  >
+                    <option value="" disabled>
+                      Model default
+                    </option>
+                    {outfit.options.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="control-hint">This model has no configured outfits.</p>
+              )}
+            </div>
+          )}
 
           <div className="control-group">
             <label>
