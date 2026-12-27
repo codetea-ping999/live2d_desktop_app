@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc"><title id="title">Live2D Desktop companion concept</title><desc id="desc">Concept diagram of a local model folder and transparent desktop window. The diamond is an abstract placeholder, not a character or screenshot.</desc>
+<rect width="1200" height="480" rx="22" fill="#f3f0fa"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="48" y="53" fill="#66528b" font-size="15" font-weight="700" letter-spacing="3">CODETEA / ON YOUR DESKTOP</text>
+<text x="48" y="118" fill="#29233d" font-size="48" font-weight="700">Live2D Desktop</text>
+<text x="48" y="161" fill="#615772" font-size="24">A little presence. A local model.</text>
+<rect x="48" y="210" width="272" height="178" rx="14" fill="#fff" stroke="#b1a2c7"/>
+<path d="M74 240h46l13 12h43v55H74z" fill="#ded3f0" stroke="#8c73b2" stroke-width="2"/>
+<text x="74" y="341" fill="#342b49" font-size="22" font-weight="700">Your model folder</text>
+<text x="74" y="371" fill="#615772" font-size="16">Runtime + licensed local assets</text>
+<path d="M341 299h60m-11-9 11 9-11 9" fill="none" stroke="#8c73b2" stroke-width="3"/>
+<rect x="425" y="207" width="405" height="183" rx="12" fill="#dfdce9"/>
+<rect x="444" y="227" width="173" height="112" rx="7" fill="#f9f8fb"/>
+<path d="M461 250h133m-133 20h103m-103 20h116" stroke="#b6adc7" stroke-width="6"/>
+<rect x="444" y="353" width="367" height="19" rx="6" fill="#c9c1d7"/>
+<rect x="634" y="226" width="178" height="113" rx="9" fill="#f4eefc" stroke="#8c73b2" stroke-dasharray="6 5" stroke-width="2"/>
+<path d="m723 246 32 32-32 43-32-43z" fill="#9a7bbd"/>
+<circle cx="723" cy="277" r="13" fill="#e5d9f2"/>
+<text x="847" y="251" fill="#342b49" font-size="22" font-weight="700">Move it. Pin it.</text>
+<text x="847" y="288" fill="#615772" font-size="20">Scale + opacity</text>
+<text x="847" y="323" fill="#615772" font-size="20">Click-through</text>
+<text x="847" y="358" fill="#615772" font-size="20">Settings remembered</text>
+<text x="48" y="438" fill="#615772" font-size="16">Electron + React · Runtime and model required separately</text>
+<text x="1152" y="438" text-anchor="end" fill="#66528b" font-size="14">CONCEPT / NO BUNDLED CHARACTER</text>
+</g></svg>
