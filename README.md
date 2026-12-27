@@ -18,6 +18,13 @@ A transparent, always-on-top desktop window for locally stored Live2D models, bu
 
 ## 🚀 Setup (first time only)
 
+From a fresh checkout:
+
+```bash
+git clone https://github.com/codetea-ping999/live2d_desktop_app.git
+cd live2d_desktop_app
+```
+
 ### 1. Node.js
 
 Install **Node.js 22** (see `.nvmrc`). Check with `node -v`.
@@ -36,14 +43,7 @@ Details: [`src/renderer/public/lib/README.md`](src/renderer/public/lib/README.md
 
 ### 3. Dependencies
 
-From a fresh checkout:
-
-```bash
-git clone https://github.com/codetea-ping999/live2d_desktop_app.git
-cd live2d_desktop_app
-```
-
-Add the runtime files from step 2 inside this checkout, then install dependencies:
+After adding the runtime files from step 2, install dependencies:
 
 ```bash
 npm install
