@@ -2,13 +2,28 @@
 
 [![CI](https://github.com/codetea-ping999/live2d_desktop_app/actions/workflows/ci.yml/badge.svg)](https://github.com/codetea-ping999/live2d_desktop_app/actions/workflows/ci.yml)
 
-A desktop mascot for **macOS** (also runs on Windows / Linux) that shows a Live2D
-character in a transparent, always-on-top window. Models are stored locally, so
-the app works offline.
+**Your local Live2D model, alongside your work.**
+
+![Concept diagram: a local model folder becomes a movable transparent desktop companion](docs/assets/desktop-companion.svg)
+
+*Concept diagram, not an application screenshot. The abstract shape is a placeholder, not a bundled character.*
+
+[日本語ガイド](docs/README.ja.md) · [Setup](#-setup-first-time-only) · [Controls](#-controls) · [Build notes](docs/macos-release.md)
+
+A transparent, always-on-top desktop window for locally stored Live2D models, built with Electron and React. Drag to move it, adjust scale and opacity, or enable click-through while you work. The project targets macOS and includes Windows/Linux build commands; platform-specific behavior still needs validation on your machine.
+
+**Bring your own model and runtime.** The initial library is empty. Add the appropriate Live2D runtime and a model you have permission to use; neither the illustration nor this README demonstrates a working character. Once those local assets are installed, character display does not require a hosted AI service.
 
 ---
 
 ## 🚀 Setup (first time only)
+
+From a fresh checkout:
+
+```bash
+git clone https://github.com/codetea-ping999/live2d_desktop_app.git
+cd live2d_desktop_app
+```
 
 ### 1. Node.js
 
@@ -22,11 +37,13 @@ models to `src/renderer/public/lib/`:
 | File                      | Needed for                                                   | Get it from                                                                 |
 | ------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `live2dcubismcore.min.js` | Cubism 4 / 5 models (`*.model3.json`)                        | [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) → `Core/` |
-| `live2d.min.js`           | Cubism 2 models (`model.json`, e.g. the classic Miku sample) | Cubism 2.1 SDK for WebGL → `lib/`                                           |
+| `live2d.min.js`           | Cubism 2 models (`model.json`) | Cubism 2.1 SDK for WebGL → `lib/`                                           |
 
 Details: [`src/renderer/public/lib/README.md`](src/renderer/public/lib/README.md).
 
 ### 3. Dependencies
+
+After adding the runtime files from step 2, install dependencies:
 
 ```bash
 npm install
@@ -45,6 +62,13 @@ model folder. macOS also accepts the `*.model3.json` / `model.json` file itself;
 Windows and Linux pick the folder.
 
 ---
+
+## Asset and platform boundaries
+
+- Obtain runtime scripts from the official SDK source and follow its license. Check your model's separate usage and redistribution terms before importing or bundling it.
+- This repository does not grant rights to any character or model. Do not commit private or third-party models without permission.
+- Unit tests use mocks and no real Live2D assets. A passing test/build does not verify a particular model, GPU, display server, or packaged desktop behavior.
+- Unsigned packages, click-through, global shortcuts, and tray behavior depend on the operating system. See the build and troubleshooting notes below.
 
 ## ✨ Controls
 
